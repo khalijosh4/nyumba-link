@@ -2,7 +2,10 @@ const {query,getClient}=require('../config/database');
 const email=require('../services/email.service');
 async function getListings(req,res,next){
   try{
-    const{area,room_type,min_rent,max_rent,search,page=1,limit=12,sort='newest'}=req.query;
+    const{area,room_type,min_rent,max_rent,search,sort='newest'}=req.query;
+    const parsedPage=parseInt(req.query.page,10),parsedLimit=parseInt(req.query.limit,10);
+    const pageNum=Number.isFinite(parsedPage)&&parsedPage>0?Math.min(parsedPage,100000):1;
+    const limitNum=Number.isFinite(parsedLimit)&&parsedLimit>0?Math.min(parsedLimit,48):12;
     const params=[],conds=["l.status='active'","l.expires_at>NOW()"];
     if(area){params.push(area);conds.push(`l.area=$${params.length}`);}
     if(room_type){params.push(room_type);conds.push(`l.room_type=$${params.length}`);}
@@ -12,8 +15,8 @@ async function getListings(req,res,next){
     const where=conds.join(' AND ');
     const orderMap={newest:'l.published_at DESC NULLS LAST',price_asc:'l.monthly_rent ASC',price_desc:'l.monthly_rent DESC',popular:'l.views DESC'};
     const order=orderMap[sort]||orderMap.newest;
-    const offset=(parseInt(page)-1)*parseInt(limit);
-    params.push(parseInt(limit),offset);
+    const offset=(pageNum-1)*limitNum;
+    params.push(limitNum,offset);
     const[{rows:listings},{rows:cnt}]=await Promise.all([
       query(`SELECT l.*,u.first_name as landlord_first_name,u.last_name as landlord_last_name,
         COALESCE(json_agg(DISTINCT la.amenity) FILTER(WHERE la.id IS NOT NULL),'[]') AS amenities,
@@ -23,7 +26,7 @@ async function getListings(req,res,next){
         LIMIT $${params.length-1} OFFSET $${params.length}`,params),
       query(`SELECT COUNT(*) FROM listings l WHERE ${where}`,params.slice(0,-2)),
     ]);
-    res.json({listings,total:parseInt(cnt[0].count),page:parseInt(page),pages:Math.ceil(parseInt(cnt[0].count)/parseInt(limit))});
+    res.json({listings,total:parseInt(cnt[0].count),page:pageNum,pages:Math.ceil(parseInt(cnt[0].count)/limitNum)});
   }catch(err){next(err);}
 }
 async function getListingById(req,res,next){
@@ -31,12 +34,12 @@ async function getListingById(req,res,next){
     const{rows}=await query(`SELECT l.*,u.first_name as landlord_first_name,u.last_name as landlord_last_name,
       u.phone as landlord_phone,u.email as landlord_email,
       (SELECT COUNT(*) FROM listings WHERE landlord_id=l.landlord_id AND status='active') as landlord_active_listings,
-      COALESCE(json_agg(DISTINCT jsonb_build_object('url',li.url,'category',li.category,'is_primary',li.is_primary)
-        ORDER BY li.sort_order) FILTER(WHERE li.id IS NOT NULL),'[]') AS images,
-      COALESCE(json_agg(DISTINCT la.amenity) FILTER(WHERE la.id IS NOT NULL),'[]') AS amenities
+      (SELECT COALESCE(json_agg(jsonb_build_object('url',li.url,'category',li.category,'is_primary',li.is_primary) ORDER BY li.sort_order),'[]')
+        FROM listing_images li WHERE li.listing_id=l.id) AS images,
+      (SELECT COALESCE(json_agg(la.amenity ORDER BY la.amenity),'[]')
+        FROM listing_amenities la WHERE la.listing_id=l.id) AS amenities
       FROM listings l LEFT JOIN users u ON u.id=l.landlord_id
-        LEFT JOIN listing_images li ON li.listing_id=l.id LEFT JOIN listing_amenities la ON la.listing_id=l.id
-      WHERE l.id=$1 GROUP BY l.id,u.first_name,u.last_name,u.phone,u.email`,[req.params.id]);
+      WHERE l.id=$1`,[req.params.id]);
     if(!rows.length) return res.status(404).json({error:'Listing not found'});
     await query('UPDATE listings SET views=views+1 WHERE id=$1',[req.params.id]).catch(()=>{});
     const listing=rows[0];
@@ -65,9 +68,19 @@ async function updateListing(req,res,next){
     const{rows:ex}=await query('SELECT * FROM listings WHERE id=$1',[req.params.id]);
     if(!ex.length) return res.status(404).json({error:'Not found'});
     if(req.user.role!=='admin'&&ex[0].landlord_id!==req.user.id) return res.status(403).json({error:'Not your listing'});
-    const{title,description,monthly_rent,deposit,extra_fees,amenities}=req.body;
-    const{rows:[updated]}=await query('UPDATE listings SET title=$1,description=$2,monthly_rent=$3,deposit=$4,extra_fees=$5 WHERE id=$6 RETURNING *',[title,description,monthly_rent,deposit,extra_fees,req.params.id]);
-    if(amenities){await query('DELETE FROM listing_amenities WHERE listing_id=$1',[req.params.id]);if(amenities.length){const v=amenities.map((_,i)=>`($1,$${i+2})`).join(',');await query(`INSERT INTO listing_amenities(listing_id,amenity) VALUES ${v}`,[req.params.id,...amenities]);}}
+    const editable=['title','description','monthly_rent','deposit','extra_fees'];
+    const supplied=editable.filter((field)=>req.body[field]!==undefined);
+    const values=supplied.map((field)=>req.body[field]);
+    if(supplied.length){
+      const assignments=supplied.map((field,i)=>`${field}=$${i+1}`).join(',');
+      values.push(req.params.id);
+      await query(`UPDATE listings SET ${assignments} WHERE id=$${values.length}`,values);
+    }
+    if(Array.isArray(req.body.amenities)){
+      await query('DELETE FROM listing_amenities WHERE listing_id=$1',[req.params.id]);
+      if(req.body.amenities.length){const v=req.body.amenities.map((_,i)=>`($1,$${i+2})`).join(',');await query(`INSERT INTO listing_amenities(listing_id,amenity) VALUES ${v}`,[req.params.id,...req.body.amenities]);}
+    }
+    const{rows:[updated]}=await query('SELECT * FROM listings WHERE id=$1',[req.params.id]);
     res.json({message:'Updated',listing:updated});
   }catch(err){next(err);}
 }

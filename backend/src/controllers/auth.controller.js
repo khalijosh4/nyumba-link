@@ -1,6 +1,6 @@
 const bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken'),{v4:uuidv4}=require('uuid');
 const {query}=require('../config/database'),email=require('../services/email.service');
-const sanitize=u=>{const{password_hash,verification_token,reset_password_token,...s}=u;return s;};
+const sanitize=u=>{const{password_hash,verification_token,reset_password_token,access_paid,...s}=u;return {...s,access_paid:Boolean(access_paid)&&(!u.access_expires_at||new Date(u.access_expires_at).getTime()>Date.now())};};
 const genToken=id=>jwt.sign({userId:id},process.env.JWT_SECRET,{expiresIn:process.env.JWT_EXPIRES_IN||'7d'});
 async function register(req,res,next){
   try{

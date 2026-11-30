@@ -18,6 +18,7 @@ Full-stack property platform for the Thika Road corridor in Kenya.
 ```bash
 cd backend  && npm install
 cd ../frontend && npm install
+cd ../mobile && npm install
 ```
 
 ### 2. Configure
@@ -35,12 +36,17 @@ npm run db:seed      # adds 12 demo listings + test users
 
 ### 4. Run
 ```bash
-# Terminal 1 – API (port 5000)npm ind
+# Terminal 1 – API (port 5001)
 cd backend && npm run dev
 
-# Terminal 2 – Frontend (port 5173)
+# Terminal 2 – Web frontend (port 4180)
 cd frontend && npm run dev
+
+# Terminal 3 – Mobile (Expo; set EXPO_PUBLIC_API_URL in mobile/.env first)
+cd mobile && npm start
 ```
+
+> Mobile targets phones and tablets. The Expo web export (`npm run export:web` in `mobile/`) is for development verification only.
 
 ## Demo Login (after seeding) – password: Password123!
 | Role     | Email                     |
