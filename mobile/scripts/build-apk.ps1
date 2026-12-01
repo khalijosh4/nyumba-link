@@ -40,7 +40,9 @@ if (-not $SkipPrebuild) {
 Write-Host "`n[2/2] Building signed release APK..."
 Push-Location (Join-Path $mobileDir 'android')
 try {
-  & .\gradlew.bat assembleRelease --no-daemon
+  # Building only arm64-v8a avoids a Windows MAX_PATH bug in CMake/Ninja that
+  # appears when React Native builds the 32-bit ABIs from this long folder path.
+  & .\gradlew.bat assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
   if ($LASTEXITCODE -ne 0) { throw "gradlew assembleRelease failed" }
 }
 finally {

@@ -1,6 +1,7 @@
 param(
   [int]$Port = 8088,
-  [string]$ApkName = 'nyumbalink.apk'
+  [string]$ApkName = 'nyumbalink.apk',
+  [string]$IP
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,12 +13,20 @@ if (-not (Test-Path $apkPath)) {
   throw "APK not found: $apkPath. Run scripts\build-apk.ps1 first."
 }
 
-$ip = Get-NetIPAddress -AddressFamily IPv4 |
-  Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } |
-  Select-Object -First 1 -ExpandProperty IPAddress
+if (-not $IP) {
+  # Prefer the real LAN adapter; Windows mobile-hotspot adapters often appear first.
+  $IP = Get-NetIPAddress -AddressFamily IPv4 |
+    Where-Object {
+      $_.IPAddress -notlike '127.*' -and
+      $_.IPAddress -notlike '169.254.*' -and
+      $_.InterfaceAlias -notlike 'Local Area Connection*'
+    } |
+    Sort-Object @{ Expression = { if ($_.InterfaceAlias -match 'Ethernet|Wi-Fi') { 0 } else { 1 } } } |
+    Select-Object -First 1 -ExpandProperty IPAddress
+}
 
-if (-not $ip) {
-  throw 'No LAN IPv4 address found.'
+if (-not $IP) {
+  throw 'No LAN IPv4 address found. Pass -IP <your-LAN-IP>.'
 }
 
 $url = "http://${ip}:$Port/$ApkName"

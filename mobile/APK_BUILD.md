@@ -2,6 +2,10 @@
 
 This is a **local, self-contained release APK**. It does not need Metro or Expo Go on the phone, but it does need the backend running and reachable from the phone over the same Wi-Fi/LAN.
 
+The build script currently produces an **arm64-v8a** APK. That covers modern Android phones and tablets and avoids a Windows 260-character path bug in React Native's 32-bit CMake/Ninja build when the project lives in this long folder path.
+
+A small config plugin (`plugins/withCleartextTraffic.js`) keeps `android:usesCleartextTraffic="true"` in release builds so the APK can reach the local HTTP API.
+
 ## One-time setup already completed on this machine
 
 - JDK 17: `C:\Users\jgithinji\AppData\Local\Temp\opencode\android-tools\jdk17\jdk-17.0.21.1+2`
@@ -18,6 +22,18 @@ Open PowerShell in the repo root:
 ```powershell
 cd C:\Users\jgithinji\Desktop\PROJECTS\nyumba-link
 ```
+
+### 0. Optional but recommended: verify the mobile code
+
+From the repo root:
+
+```powershell
+cd mobile
+npm test
+cd ..
+```
+
+The last verified run was 37/37 tests passing.
 
 ### 1. Start the backend
 
@@ -84,6 +100,12 @@ In a separate terminal, from the repo root:
 powershell -ExecutionPolicy Bypass -File mobile\scripts\serve-apk.ps1
 ```
 
+If it picks the wrong adapter (for example a mobile hotspot), pass the LAN IP explicitly:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File mobile\scripts\serve-apk.ps1 -IP 10.10.102.132
+```
+
 It prints the download URL and writes:
 
 ```text
@@ -115,7 +137,7 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:ANDROID_HOME\platform-tools;$env:PATH"
 
 npx expo prebuild --platform android --clean
 cd android
-.\gradlew.bat assembleRelease --no-daemon
+.\gradlew.bat assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
 cd ..
 New-Item -ItemType Directory -Force -Path apk | Out-Null
 Copy-Item android\app\build\outputs\apk\release\app-release.apk apk\nyumbalink.apk -Force
@@ -136,7 +158,10 @@ python -m http.server 8088 --bind 0.0.0.0 --directory apk
 
 ## Troubleshooting
 
-- **Phone cannot open the QR link:** both devices must be on the same LAN; allow inbound TCP 8088 in Windows Firewall.
+- **Phone cannot open the QR link:** both devices must be on the same LAN; allow inbound TCP 8088 in Windows Firewall. If you are admin, run once:
+  ```powershell
+  New-NetFirewallRule -DisplayName "NyumbaLink APK download" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8088
+  ```
 - **App says “Unable to reach the server”:** the backend must be running, and `.env.local` must contain the current LAN IP, not `localhost` or `10.0.2.2`.
 - **After code changes the phone still shows old UI:** rebuild with `scripts\build-apk.ps1` and reinstall the APK; release builds embed the JS bundle.
 - **Install blocked:** enable “Install unknown apps” for the browser/file manager used to open the APK.

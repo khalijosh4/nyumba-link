@@ -25,7 +25,8 @@
     },
     "plugins": [
       "expo-image-picker",
-      "expo-asset"
+      "expo-asset",
+      "./plugins/withCleartextTraffic.js"
     ],
     "extra": {
       "eas": {
