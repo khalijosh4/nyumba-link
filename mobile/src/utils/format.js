@@ -5,7 +5,12 @@ const number = (value) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-export const formatPrice = (value) => `KSh ${number(value).toLocaleString('en-KE')}`;
+const safeLocale = (fn, fallback) => {
+  try { return fn(); } catch { return fallback; }
+};
+
+export const formatPrice = (value) =>
+  `KSh ${safeLocale(() => number(value).toLocaleString('en-KE'), String(number(value)))}`;
 
 export const roomLabel = (value) =>
   ROOM_TYPES.find((item) => item.value === value)?.label ||
@@ -20,7 +25,7 @@ export function formatDate(value, options = { day: 'numeric', month: 'short', ye
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('en-KE', options);
+  return safeLocale(() => date.toLocaleDateString('en-KE', options), date.toDateString());
 }
 
 export function formatTime(value) {
@@ -30,7 +35,10 @@ export function formatTime(value) {
   if (!hour || !minute) return value;
   const parsed = new Date();
   parsed.setHours(Number(hour), Number(minute));
-  return parsed.toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit', hour12: true });
+  return safeLocale(
+    () => parsed.toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit', hour12: true }),
+    `${String(parsed.getHours()).padStart(2, '0')}:${String(parsed.getMinutes()).padStart(2, '0')}`,
+  );
 }
 
 export function timeAgo(value) {

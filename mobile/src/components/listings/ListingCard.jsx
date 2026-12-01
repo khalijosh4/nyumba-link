@@ -27,7 +27,8 @@ export default function ListingCard({ listing, onPress, onToggleFavourite, showF
     top: { flexDirection: 'row', alignItems: 'flex-start', gap: r.rs(8) },
     title: { flex: 1, fontSize: r.rf(16), lineHeight: r.rf(21), fontWeight: '800', color: theme.text },
     price: { fontSize: r.rf(15), fontWeight: '800', color: theme.primaryDark, flexShrink: 0 },
-    location: { fontSize: r.rf(13), color: theme.textMuted, marginTop: r.rs(5) },
+    locationRow: { flexDirection: 'row', alignItems: 'center', gap: r.rs(4), marginTop: r.rs(5) },
+    location: { flex: 1, fontSize: r.rf(13), color: theme.textMuted },
     meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: r.rs(6), marginTop: r.rs(10) },
     amenity: { fontSize: r.rf(11), color: theme.primaryDark, backgroundColor: theme.primarySoft, paddingHorizontal: r.rs(8), paddingVertical: r.rs(4), borderRadius: RADIUS.pill, overflow: 'hidden', maxWidth: '100%' },
     footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: r.rs(12) },
@@ -60,9 +61,10 @@ export default function ListingCard({ listing, onPress, onToggleFavourite, showF
             <Text numberOfLines={2} style={styles.title}>{listing.title}</Text>
             <Text style={styles.price}>{formatPrice(listing.monthly_rent)}</Text>
           </View>
-          <Text numberOfLines={1} style={styles.location}>
-            <MaterialCommunityIcons name="map-marker-outline" size={14} color="#567266" /> {listing.area}
-          </Text>
+          <View style={styles.locationRow}>
+            <MaterialCommunityIcons name="map-marker-outline" size={14} color="#567266" />
+            <Text numberOfLines={1} style={styles.location}>{listing.area}</Text>
+          </View>
           <View style={styles.meta}>
             <Text style={styles.amenity}>{roomLabel(listing.room_type)}</Text>
             {listing.amenities?.slice(0, 2).map((amenity) => (

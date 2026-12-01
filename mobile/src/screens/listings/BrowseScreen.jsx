@@ -207,8 +207,8 @@ export default function BrowseScreen({ navigation, route }) {
     filters.search ? { key: 'search', label: `Search: ${filters.search}` } : null,
     filters.area ? { key: 'area', label: `Area: ${filters.area}` } : null,
     filters.room_type ? { key: 'room_type', label: roomLabel(filters.room_type) } : null,
-    filters.min_rent ? { key: 'min_rent', label: `From KSh ${Number(filters.min_rent).toLocaleString('en-KE')}` } : null,
-    filters.max_rent ? { key: 'max_rent', label: `Up to KSh ${Number(filters.max_rent).toLocaleString('en-KE')}` } : null,
+    filters.min_rent ? { key: 'min_rent', label: `From KSh ${Number(filters.min_rent).toLocaleString()}` } : null,
+    filters.max_rent ? { key: 'max_rent', label: `Up to KSh ${Number(filters.max_rent).toLocaleString()}` } : null,
     filters.sort && filters.sort !== DEFAULT_FILTERS.sort
       ? { key: 'sort', label: `Sort: ${SORT_OPTIONS.find((option) => option.value === filters.sort)?.label || filters.sort}` }
       : null,

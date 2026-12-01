@@ -32,7 +32,7 @@ export default function ModalSheet({ visible, title, subtitle, onClose, children
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <TouchableOpacity accessibilityLabel="Close dialog" activeOpacity={1} style={styles.overlay} onPress={onClose}>
-        <TouchableOpacity activeOpacity={1} style={styles.sheet} onPress={(event) => event.stopPropagation()}>
+        <TouchableOpacity activeOpacity={1} style={styles.sheet} onPress={(event) => event?.stopPropagation?.()}>
           <View style={styles.handle} />
           <View style={styles.header}>
             <View style={styles.headerText}>
