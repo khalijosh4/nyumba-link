@@ -16,7 +16,7 @@ export default function Card({ children, style, padded = true, tone = 'surface',
     },
   }), [padded, tone]);
 
-  return <View accessibilityRole="group" style={[styles.card, style]} {...props}>{children}</View>;
+  return <View style={[styles.card, style]} {...props}>{children}</View>;
 }
 
 export { Card };

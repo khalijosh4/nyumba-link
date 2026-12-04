@@ -38,6 +38,20 @@ if (-not $SkipPrebuild) {
 }
 
 Write-Host "`n[2/2] Building signed release APK..."
+
+# Gradle does not treat mobile/.env.local as an input to the JS bundle task, so
+# changing the API URL can leave a stale bundle in an "UP-TO-DATE" build.
+# Remove the generated bundle to guarantee the current env is embedded.
+$staleBundle = Join-Path $mobileDir 'android\app\build\generated\assets\react\release'
+if (Test-Path $staleBundle) {
+  Write-Host "Clearing stale JS bundle: $staleBundle"
+  Remove-Item -Recurse -Force $staleBundle
+}
+$staleSourcemap = Join-Path $mobileDir 'android\app\build\intermediates\sourcemaps\react\release'
+if (Test-Path $staleSourcemap) {
+  Remove-Item -Recurse -Force $staleSourcemap
+}
+
 Push-Location (Join-Path $mobileDir 'android')
 try {
   # Building only arm64-v8a avoids a Windows MAX_PATH bug in CMake/Ninja that

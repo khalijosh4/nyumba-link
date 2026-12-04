@@ -41,7 +41,7 @@ async function seed(){
     for(const l of listings){
       const {rows}=await c.query(
         `INSERT INTO listings(landlord_id,title,description,room_type,area,landmark,monthly_rent,deposit,status,published_at,expires_at)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8,'active',NOW(),NOW()+INTERVAL '5 days') RETURNING id`,
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,'active',NOW(),NOW()+INTERVAL '30 days') RETURNING id`,
         [l.lid,l.title,l.desc,l.type,l.area,l.lm,l.rent,l.dep]);
       if(!firstId) firstId=rows[0].id;
       for(const a of l.am) await c.query('INSERT INTO listing_amenities(listing_id,amenity) VALUES($1,$2)',[rows[0].id,a]);
